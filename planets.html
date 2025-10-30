@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Solar System Explorer</title>
+  <style>
+    :root{
+      --bg:#050816; --accent:#60a5fa; --text:#e6eef8; --muted:#a9c0df;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:linear-gradient(180deg,#020617,#071a2e);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    h1{font-size:2.5rem;margin-bottom:0.5rem}
+    p{color:var(--muted);margin-bottom:1.5rem}
+    button{background:var(--accent);color:white;border:none;padding:14px 26px;font-size:1rem;border-radius:10px;cursor:pointer;transition:background .3s, transform .2s}
+    button:hover{background:#3b82f6;transform:scale(1.05)}
+    main{display:none;max-width:1100px;width:100%;padding:18px;margin-top:20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+    .card{background:rgba(255,255,255,0.05);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:transform .18s ease}
+    .card:hover{transform:scale(1.04)}
+    .planet-img{width:100%;height:120px;object-fit:cover;border-radius:10px}
+    .planet-name{margin-top:10px;font-weight:600}
+    .planet-sub{font-size:0.85rem;color:var(--muted);margin-top:6px}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+    .modal{background:linear-gradient(180deg,#07102a,#0b1630);border-radius:14px;max-width:900px;width:100%;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .modal img{width:100%;height:320px;object-fit:contain;border-radius:10px}
+    .close{background:none;border:0;color:var(--muted);font-size:1rem;cursor:pointer}
+    @media(max-width:720px){.modal{grid-template-columns:1fr;}.modal img{height:220px}}
+    /* Logo container */
+    .logo-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between; /* logo left, optional nav right */
+      padding: 10px 20px;
+      background: transparent;
+    }
+
+    /* Logo image */
+    .logo-container img {
+      height: 150px; /* adjust size as needed */
+      width: auto;
+    }
+
+    /* Optional site name next to logo */
+    .site-name {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #60a5fa;
+      margin-right: 10px; /* space between logo and name */
+    }
+
+    @media(max-width: 720px) {
+      .logo-container {
+        flex-direction: column;
+        align-items: center;
+      }
+      .site-name {
+        margin-right: 0;
+        margin-top: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+    <header class="logo-container">
+    <img src="logo.jpeg.png" alt="شعار الموقع">
+    <div class="site-name">مستكشف النظام الشمسي</div>
+  </header>
+  <section id="home">
+    <h1>اكتشف ما وراء النظام الشمسي</h1>
+    <p>استكشف الحقائق عن الكواكب المجاورة. انقر أدناه لبدء رحلتك.</p>
+    <button id="exploreBtn">استكشاف الكواكب 🚀</button>
+  </section>
+
+  <main id="planetSection">
+    <h2 style="margin-bottom:16px">كواكب النظام الشمسي</h2>
+    <section class="grid" id="planetGrid"></section>
+  </main>
+
+  <div id="modalRoot" style="display:none"></div>
+
+  <script>
+    const exploreBtn=document.getElementById('exploreBtn');
+    const home=document.getElementById('home');
+    const planetSection=document.getElementById('planetSection');
+    exploreBtn.onclick=()=>{home.style.display='none';planetSection.style.display='block';window.scrollTo({top:0,behavior:'smooth'});};
+
+    const planets=[
+      {name:'كوكب عطارد',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg',desc:'عُطَارِد (رمزه: ☿) هو أصغر كواكب المجموعة الشمسية وأقربها إلى الشمس، أطلقت العرب على هذا الكوكب تسمية «عطارد»؛ وأصل الاسم من المصدر ط ر د، طارد ومطّرَد أي المتتابع في سيره، وأيضاً سريع الجري ومن هنا اسم الكوكب عطارد الذي يرمز إلى السرعة الكبيرة لدوران الكوكب حول الشمس.',mass:'3.30×10²³ kg',radius:'2 439 km'},
+      {name:'كوكب الزهرة',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/e/e5/Venus-real_color.jpg',desc:'الزُّهَرَة (رمزه: ♀) هو ثاني كواكب المجموعة الشمسية من حيث المسافة بينه وبين الشمس. يبعد الزهرة عن الشمس نحو 108 مليون كيلومتر، ومَدَارُه حول الشمس ليس دائريًا تمامًا، وهو كوكب ترابي مثل كوكبي عطارد والمريخ، وهو شبيه بكوكب الأرض من حيث الحجم والتركيب.',mass:'4.87×10²⁴ kg',radius:'6 052 km'},
+      {name:'كوكب الارض',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg',desc:'الأَرْض (رمزها: 🜨) هي ثالث كواكب المجموعة الشمسية بعدًا عن الشمس بعد عطارد والزهرة، وتُعتبر من أكبر الكواكب الأرضية وخامس أكبر الكواكب في النظام الشمسي، وذلك من حيث قطرها وكتلتها وكثافتها، ويُطلق على هذا الكوكب أيضًا اسم العالم.',mass:'5.97×10²⁴ kg',radius:'6 371 km'},
+      {name:'كوكب المريخ',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/0/02/OSIRIS_Mars_true_color.jpg',desc:'المِرِّيخ أو الكوكب الأحمر هو الكوكب الرابع من حيث البعد عن الشمس في النظام الشمسي وهو الجار الخارجي للأرض، ويصنف المريخ كوكباً صخرياً، من مجموعة الكواكب الأرضية (الشبيهة بالأرض).',mass:'6.42×10²³ kg',radius:'3 390 km'},
+      {name:'كوكب المشتري',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter.jpg',desc:'المُشْتَرِي هو أضخم كواكب المجموعة الشمسية. سمي بالمشتري لأنه يستشري في سيره أي يلـجُّ ويمضي ويَـجِدُّ فيه بلا فتور ولا انكسار. وكان المشتري معروفاً للفلكيين القدماء وارتبط بأساطير وأديان العديد من الشعوب. ',mass:'1.90×10²⁷ kg',radius:'69 911 km'},
+      {name:'كوكب زحل',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg',desc:'زحل هو الكوكب السادس من حيث بُعدُهُ عن الشمس وهو ثاني أكبر كوكب في النظام الشمسي بعد المشتري، ويُصنّف زحل ضمن الكواكب الغازية مثل المشتري وأورانوس ونبتون. وهذه الكواكب الأربعة معاً تُدعى «الكواكب الجوفيانية» بمعنى «أشباه المشتري».',mass:'5.68×10²⁶ kg',radius:'58 232 km'},
+      {name:'كوكب اورانوس',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/3/3d/Uranus2.jpg',desc:'يشابه تركيب أورانوس تركيب كوكب نبتون، وكلاهما ذو تركيب مختلف عن العملاقين الغازيين الآخرين (المشتري وزحل)، لذلك يصنفها الفلكيون أحيانًا تحت تصنيف عملاق جليدي.',mass:'8.68×10²⁵ kg',radius:'25 362 km'},
+      {name:'كوكب نبتون',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/5/56/Neptune_Full.jpg',desc:'يتميز نبتون بكونه الكوكب الوحيد في النظام الشمسي الذي اكتشف من خلال الحسابات الرياضية بدلاً من الرصد المباشر، إذ أدت التغيرات غير المتوقعة في مدار أورانوس إلى استنتاج وجود كوكب آخر يؤثر عليه بجاذبيته.',mass:'1.02×10²⁶ kg',radius:'24 622 km'},
+      {name:'كوكب بلوتو',sub:'',img:'https://upload.wikimedia.org/wikipedia/commons/2/2a/Nh-pluto-in-true-color_2x_JPEG-edit-frame.jpg',desc:'بلوتو (باللاتينية: Pluto) (الرموز: ⯓ أو ♇) كما يُعرف باسم أَفْلُوطُون أو بُلُوطُون، وهو كوكب قزم في حزام كايبر، حلقة من أجرام وراء مدار نبتون وهو أول جرم فلكي يُكتشف في حزام كايبر، ولقد اكتشفه العالم الفلكي كلايد تومبو في عام 1930 وكان يعتبر في الأصل أصغر كواكب المجموعة الشمسية التسعة. ولهُ خمسة أقمار، أكبرها قمر شارون وحجمه يبلغ ثلثي حجم بلوتو تقريبا.',mass:'1.31×10²² kg',radius:'1 188 km'}
+    ];
+
+    const grid=document.getElementById('planetGrid');
+    const modalRoot=document.getElementById('modalRoot');
+
+    planets.forEach(p=>{
+      const card=document.createElement('div');
+      card.className='card';
+      card.innerHTML=`<img class='planet-img' src='${p.img}' alt='${p.name}'><div class='planet-name'>${p.name}</div><div class='planet-sub'>${p.sub}</div>`;
+      card.onclick=()=>show(p);
+      grid.appendChild(card);
+    });
+
+    function show(p){
+      modalRoot.style.display='block';
+      modalRoot.innerHTML=`
+        <div class='modal-backdrop' onclick='closeModal(event)'>
+          <div class='modal' onclick='event.stopPropagation()'>
+            <div><img src='${p.img}' alt='${p.name}'></div>
+            <div>
+              <h2>${p.name}</h2>
+              <p>${p.desc}</p>
+              <p><b>الكتلة :</b> ${p.mass}<br><b>نصف القطر</b> ${p.radius}</p>
+              <button class='close' onclick='closeModal(event)'>Close ✕</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function closeModal(e){modalRoot.style.display='none';modalRoot.innerHTML='';}
+  </script>
+</body>
+</html>
